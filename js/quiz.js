@@ -65,13 +65,13 @@ function startNewQuiz() {
 
   // 錯題最多抽取 3 題（若錯題少於 3 題則取全部，保留至少 2 題給新題目）
   const maxWrongCount = Math.min(3, wrongPlants.length);
-  const shuffledWrong = [...wrongPlants].sort(() => 0.5 - Math.random());
+  const shuffledWrong = wrongPlants.toSorted(() => 0.5 - Math.random());
   const selectedWrongPlants = shuffledWrong.slice(0, maxWrongCount);
 
   // 剩餘題數從未被選取的花草中隨機補足
   const selectedWrongIds = new Set(selectedWrongPlants.map(p => p.id));
   const remainingPlants = allPlants.filter(p => !selectedWrongIds.has(p.id));
-  const shuffledRemaining = [...remainingPlants].sort(() => 0.5 - Math.random());
+  const shuffledRemaining = remainingPlants.toSorted(() => 0.5 - Math.random());
   const neededCount = quizCount - selectedWrongPlants.length;
   const selectedRemainingPlants = shuffledRemaining.slice(0, neededCount);
 

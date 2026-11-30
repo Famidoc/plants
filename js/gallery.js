@@ -182,7 +182,7 @@ function matchPlantQuery(p, q) {
     sorted = randomShuffledList;
   } else {
     randomShuffledList = null;
-    sorted = [...filtered].sort((a, b) => {
+    sorted = filtered.toSorted((a, b) => {
       const dateA = String((a && a.dateAdded) || "0");
       const dateB = String((b && b.dateAdded) || "0");
       return (sortMode === 'ASC') ? dateA.localeCompare(dateB) : dateB.localeCompare(dateA);
@@ -725,7 +725,7 @@ function openPlantDetailModal(plant) {
       `).join('');
       relatedCompSection.style.display = 'block';
     } else {
-      relatedCompContainer.innerHTML = '';
+      relatedCompContainer.replaceChildren();
       relatedCompSection.style.display = 'none';
     }
   }
