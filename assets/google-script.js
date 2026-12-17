@@ -1,6 +1,6 @@
 /**
  * ==========================================================================
- * Google Apps Script (GAS) 自動掃描腳本 - v104 快照防縮水保護與急救修復版
+ * Google Apps Script (GAS) 自動掃描腳本 - v105 快照防縮水與管理員權限保護版
  * 
  * 核心升級：
  * 1. 🛡️ 雲端 Master 快照防縮水保護 (Anti-shrinkage Guard)：嚴禁因逾時中斷導致的半成品覆寫正式庫！
@@ -16,14 +16,117 @@
 
 const MASTER_CACHE_FILENAME = "master_plants_cache.json";
 
+function _jsonResponse(payload) {
+  return ContentService.createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * 固定時間字串比對，降低時序側錄風險
+ */
+function _constantTimeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length === 0 || b.length === 0) return false;
+  var maxLen = Math.max(a.length, b.length);
+  var diff = a.length ^ b.length;
+  for (var i = 0; i < maxLen; i++) {
+    var ca = i < a.length ? a.charCodeAt(i) : 0;
+    var cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
+  return diff === 0;
+}
+
+/**
+ * 驗證管理員 API Token（未設定伺服器密鑰時 fail-closed 拒絕存取）
+ */
+function _verifyApiToken(providedToken) {
+  var expected = String(
+    PropertiesService.getScriptProperties().getProperty("API_TOKEN") || ""
+  ).trim();
+
+  if (!expected) {
+    return {
+      ok: false,
+      code: 503,
+      message: "伺服器尚未設定 API_TOKEN，請先至 Apps Script「專案設定 → 指令碼屬性」新增 API_TOKEN（或執行一次 setupApiToken 函式自動產生）"
+    };
+  }
+
+  if (typeof providedToken !== "string" || !_constantTimeEqual(providedToken.trim(), expected)) {
+    return {
+      ok: false,
+      code: 403,
+      message: "未授權：管理員 API 密鑰無效或缺失"
+    };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * 初次啟用時在 Apps Script 編輯器手動執行一次，自動產生高強度 API_TOKEN
+ * （若已存在則不覆寫，避免誤鎖現有裝置）
+ */
+function setupApiToken() {
+  var props = PropertiesService.getScriptProperties();
+  var existing = String(props.getProperty("API_TOKEN") || "").trim();
+  if (existing) {
+    console.log("⚠️ 已存在 API_TOKEN，未進行覆寫。若需輪替請先至「專案設定 → 指令碼屬性」手動移除舊值後再執行。");
+    return;
+  }
+  var seed = Utilities.getUuid() + ":" + Utilities.getUuid() + ":" + Date.now();
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed);
+  var token = Utilities.base64EncodeWebSafe(digest).replace(/=+$/, "");
+  props.setProperty("API_TOKEN", token);
+  console.log("✅ 已產生並儲存新的 API_TOKEN（請妥善複製保存，勿寫入公開程式碼）：");
+  console.log(token);
+}
+
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents ? e.postData.contents : "";
     if (!raw) {
-      return ContentService.createTextOutput(JSON.stringify({ status: "error", error: "No post data" })).setMimeType(ContentService.MimeType.JSON);
+      return _jsonResponse({ status: "error", code: 400, error: "Invalid JSON" });
     }
-    var data = JSON.parse(raw);
-    if (data && (Array.isArray(data.plants) || Array.isArray(data.comparisons))) {
+    var data;
+    try {
+      data = JSON.parse(raw);
+    } catch (parseErr) {
+      return _jsonResponse({ status: "error", code: 400, error: "Invalid JSON" });
+    }
+    if (!data || typeof data !== "object") {
+      return _jsonResponse({ status: "error", code: 400, error: "Invalid JSON" });
+    }
+
+    var auth = _verifyApiToken(data.token);
+    if (!auth.ok) {
+      return _jsonResponse({
+        status: "error",
+        code: auth.code,
+        error: auth.message,
+        message: auth.message
+      });
+    }
+
+    if (data.action === "verifyToken") {
+      return _jsonResponse({
+        status: "success",
+        scriptVersion: "v105",
+        message: "管理員密鑰驗證成功"
+      });
+    }
+
+    if (data.action === "generate_master" || data.action === "rebuild_all") {
+      var resGen = generateMasterCache();
+      return _jsonResponse({
+        status: "success",
+        action: "generate_master",
+        result: resGen
+      });
+    }
+
+    if (Array.isArray(data.plants) || Array.isArray(data.comparisons)) {
       var mainFolder = getMainFolder();
       if (!mainFolder) throw new Error("找不到 [捻花惹草] 資料夾");
       var imagesFolder = getOrCreateImagesFolder(mainFolder);
@@ -56,17 +159,17 @@ function doPost(e) {
 
       // 用戶端主動推送之資料庫合流視為合法更新 (forceOverwrite = true)
       writeMasterCache(imagesFolder, mainFolder, masterData, [], true);
-      return ContentService.createTextOutput(JSON.stringify({
+      return _jsonResponse({
         status: "success",
         message: "雲端 Master 快照已成功修復/合流！現有花草 " + finalPlants.length + " 筆、鑑別 " + finalComps.length + " 篇",
         count: finalPlants.length,
         comparisonCount: finalComps.length,
         updatedAt: now
-      })).setMimeType(ContentService.MimeType.JSON);
+      });
     }
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", error: "Invalid data format" })).setMimeType(ContentService.MimeType.JSON);
+    return _jsonResponse({ status: "error", code: 400, error: "Invalid data format" });
   } catch(err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", error: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+    return _jsonResponse({ status: "error", error: err.toString() });
   }
 }
 
@@ -74,14 +177,23 @@ function doGet(e) {
   var debugLog = [];
   var startTime = Date.now();
   try {
-    debugLog.push("🚀 GAS 腳本版本: v104-快照防縮水保護與急救修復版");
+    debugLog.push("🚀 GAS 腳本版本: v105-快照防縮水與管理員權限保護版");
+    // 停用匿名 GET 全量重建以防濫用
+    if (e && e.parameter && (e.parameter.action === "generate_master" || e.parameter.action === "rebuild_all")) {
+      return _jsonResponse({
+        status: "error",
+        code: 403,
+        error: "為防止濫用，全量重建已停用匿名 GET 入口；請改用帶 API_TOKEN 的 POST 請求，或直接在 Apps Script 編輯器執行 generateMasterCache。"
+      });
+    }
+
     var targetInfo = findTargetFolder();
 
     if (!targetInfo || !targetInfo.folder) {
-      return ContentService.createTextOutput(JSON.stringify({
+      return _jsonResponse({
         status: "error",
         error: "在您的 Google Drive 中找不到名為「[增修刪]」或「[捻花惹草]」的資料夾。"
-      })).setMimeType(ContentService.MimeType.JSON);
+      });
     }
 
     var folder = targetInfo.folder;
@@ -93,18 +205,8 @@ function doGet(e) {
     var imagesFolder = getOrCreateImagesFolder(mainFolder);
     debugLog.push("📂 圖片快取資料夾: " + mainFolder.getName() + "/images/ (ID: " + imagesFolder.getId() + ")");
 
-    // 支援手動或排程觸發全量快照校準與增補 (generate_master / rebuild_all)
-    if (e && e.parameter && (e.parameter.action === "generate_master" || e.parameter.action === "rebuild_all")) {
-      var resGen = generateMasterCache();
-      return ContentService.createTextOutput(JSON.stringify({
-        status: "success",
-        action: "generate_master",
-        result: resGen
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-
-    // 檢查是否有請求強制全量重建快取 (force_rebuild / force_full)
-    var isForceRebuild = e && e.parameter && (e.parameter.force_rebuild === "true" || e.parameter.rebuild === "true" || e.parameter.force_full === "true");
+    // 為防外部反覆觸發全資料夾重掃 DoS，匿名 GET 一律優先使用 Master 快取
+    var isForceRebuild = false;
     var clientLastSynced = e && e.parameter && e.parameter.last_synced ? e.parameter.last_synced : "";
     var clientPlantCount = e && e.parameter && e.parameter.plant_count ? parseInt(e.parameter.plant_count, 10) : -1;
 
@@ -140,7 +242,7 @@ function doGet(e) {
 
       var resA = {
         status: "success",
-        scriptVersion: "v104",
+        scriptVersion: "v105",
         syncMode: returnSyncMode,
         folderFound: folderName,
         count: returnPlants.length,
@@ -198,7 +300,7 @@ function doGet(e) {
       debugLog.push("⚡ 本機版本 (" + clientLastSynced + ") 與雲端 Master 快照一致，0.1秒秒回無異動");
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",
-        scriptVersion: "v104",
+        scriptVersion: "v105",
         syncMode: "INCREMENTAL",
         folderFound: mainFolder.getName(),
         count: 0,
@@ -218,7 +320,7 @@ function doGet(e) {
     debugLog.push("🌟 傳送最新雲端 Master 全量快照至用戶端 (" + (masterCache ? masterCache.plants.length : 0) + " 筆圖鑑, " + (masterCache && masterCache.comparisons ? masterCache.comparisons.length : 0) + " 篇鑑別)");
     var resB = {
       status: "success",
-      scriptVersion: "v104",
+      scriptVersion: "v105",
       syncMode: "FULL",
       folderFound: mainFolder.getName(),
       count: masterCache ? masterCache.plants.length : 0,

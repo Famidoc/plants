@@ -1,19 +1,19 @@
-const CACHE_NAME = 'nian-hua-re-cao-v119';
+const CACHE_NAME = 'nian-hua-re-cao-v120';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './manifest.json?v=119',
-  './css/main.css?v=119',
-  './css/gallery.css?v=119',
-  './css/compare.css?v=119',
-  './css/modal.css?v=119',
-  './css/quiz.css?v=119',
-  './js/app.js?v=119',
-  './js/data.js?v=119',
-  './js/sync.js?v=119',
-  './js/compare.js?v=119',
-  './js/gallery.js?v=119',
-  './js/quiz.js?v=119'
+  './manifest.json?v=120',
+  './css/main.css?v=120',
+  './css/gallery.css?v=120',
+  './css/compare.css?v=120',
+  './css/modal.css?v=120',
+  './css/quiz.css?v=120',
+  './js/app.js?v=120',
+  './js/data.js?v=120',
+  './js/sync.js?v=120',
+  './js/compare.js?v=120',
+  './js/gallery.js?v=120',
+  './js/quiz.js?v=120'
 ];
 
 self.addEventListener('install', (event) => {

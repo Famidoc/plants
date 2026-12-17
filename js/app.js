@@ -349,6 +349,17 @@ async function actualOpenSettingsModal() {
       if (asyncUrl) gasInput.value = asyncUrl;
     } catch(e) {}
   }
+  const tokenInput = document.getElementById('gasAdminTokenInput');
+  const toggleTokenBtn = document.getElementById('toggleGasTokenBtn');
+  if (tokenInput) {
+    tokenInput.value = typeof getSavedGasAdminToken === 'function' ? getSavedGasAdminToken() : '';
+    tokenInput.type = 'password';
+  }
+  if (toggleTokenBtn) {
+    toggleTokenBtn.setAttribute('aria-pressed', 'false');
+    toggleTokenBtn.setAttribute('aria-label', '顯示密鑰');
+    toggleTokenBtn.textContent = '顯示';
+  }
   if (modalBackdrop) modalBackdrop.classList.add('open');
 }
 
@@ -458,6 +469,27 @@ function setupSettingsModal() {
     gasInput.addEventListener('input', handleInputSave);
     gasInput.addEventListener('change', handleInputSave);
     gasInput.addEventListener('paste', () => setTimeout(handleInputSave, 50));
+  }
+
+  const tokenInput = document.getElementById('gasAdminTokenInput');
+  const toggleTokenBtn = document.getElementById('toggleGasTokenBtn');
+  if (tokenInput) {
+    const handleTokenSave = () => {
+      if (typeof saveGasAdminToken === 'function') {
+        saveGasAdminToken(tokenInput.value);
+      }
+    };
+    tokenInput.addEventListener('input', handleTokenSave);
+    tokenInput.addEventListener('change', handleTokenSave);
+  }
+  if (toggleTokenBtn && tokenInput) {
+    toggleTokenBtn.addEventListener('click', () => {
+      const isHidden = tokenInput.type === 'password';
+      tokenInput.type = isHidden ? 'text' : 'password';
+      toggleTokenBtn.setAttribute('aria-pressed', String(isHidden));
+      toggleTokenBtn.setAttribute('aria-label', isHidden ? '隱藏密鑰' : '顯示密鑰');
+      toggleTokenBtn.textContent = isHidden ? '隱藏' : '顯示';
+    });
   }
 
   if (saveGasBtn && gasInput) {

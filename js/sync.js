@@ -3,7 +3,29 @@
  */
 
 const GAS_SYNC_URL_KEY = 'nian_hua_re_cao_gas_url';
+const GAS_ADMIN_TOKEN_KEY = 'nian_hua_re_cao_gas_admin_token';
 const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyB5jyXL5gA-8AvGLsRHUEbU-J3gAQPsrjhaiKUy5I3xZ9PivboSfcjV1m1iOHu450/exec';
+
+function getSavedGasAdminToken() {
+  try {
+    return (localStorage.getItem(GAS_ADMIN_TOKEN_KEY) || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+function saveGasAdminToken(token) {
+  try {
+    const cleaned = String(token || '').trim();
+    if (cleaned) {
+      localStorage.setItem(GAS_ADMIN_TOKEN_KEY, cleaned);
+    } else {
+      localStorage.removeItem(GAS_ADMIN_TOKEN_KEY);
+    }
+  } catch (e) {
+    console.error('儲存管理員 API_TOKEN 失敗:', e);
+  }
+}
 
 function cleanGasUrl(raw) {
   if (!raw) return '';
@@ -240,6 +262,11 @@ async function uploadCurrentPlantsToGAS() {
     throw new Error('未設定 API 網址，請先輸入並儲存 Google Apps Script 網址。');
   }
 
+  const adminToken = getSavedGasAdminToken();
+  if (!adminToken) {
+    throw new Error('請先在上方輸入「雲端管理員密鑰 (API_TOKEN)」後再執行雲端備份。');
+  }
+
   let plants = [];
   let comparisons = [];
   if (typeof loadStoredPlantsAsync === 'function') {
@@ -261,6 +288,7 @@ async function uploadCurrentPlantsToGAS() {
   console.log(`[GAS Upload] 準備上傳本機 ${plants.length} 筆植物與 ${comparisons ? comparisons.length : 0} 篇鑑別至雲端...`);
 
   const payload = {
+    token: adminToken,
     plants: plants,
     comparisons: comparisons || [],
     updatedAt: new Date().toISOString()

@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#1b3b2b">
 
   <!-- PWA Manifest & Icons -->
-  <link rel="manifest" href="./manifest.json?v=119">
+  <link rel="manifest" href="./manifest.json?v=120">
   <link rel="icon" type="image/png" href="./assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
 
@@ -45,11 +45,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="./css/main.css?v=119">
-  <link rel="stylesheet" href="./css/gallery.css?v=119">
-  <link rel="stylesheet" href="./css/compare.css?v=119">
-  <link rel="stylesheet" href="./css/modal.css?v=119">
-  <link rel="stylesheet" href="./css/quiz.css?v=119">
+  <link rel="stylesheet" href="./css/main.css?v=120">
+  <link rel="stylesheet" href="./css/gallery.css?v=120">
+  <link rel="stylesheet" href="./css/compare.css?v=120">
+  <link rel="stylesheet" href="./css/modal.css?v=120">
+  <link rel="stylesheet" href="./css/quiz.css?v=120">
 </head>
 <body>
 
@@ -453,6 +453,17 @@
           </div>
         </div>
 
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="gasAdminTokenInput">🔐 雲端管理員密鑰（API_TOKEN，僅執行「備份至雲端」時需要）</label>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <input type="password" id="gasAdminTokenInput" name="gas_admin_token" class="form-input" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="gasAdminTokenHelp" placeholder="僅管理員執行雲端備份修復時填寫" style="flex: 1; margin-top: 0;">
+            <button type="button" id="toggleGasTokenBtn" aria-pressed="false" aria-label="顯示密鑰" style="padding: 0.55rem 0.9rem; font-size: 0.82rem; font-weight: 700; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; cursor: pointer; white-space: nowrap;">顯示</button>
+          </div>
+          <p id="gasAdminTokenHelp" style="font-size: 0.78rem; color: #4a5568; margin-top: 6px; margin-bottom: 0; line-height: 1.5;">
+            一般同步與瀏覽免填；僅在執行「將本機圖鑑備份至雲端」時需與 Apps Script 指令碼屬性 <code>API_TOKEN</code> 一致（僅存於本裝置）。
+          </p>
+        </div>
+
         <div style="display: flex; gap: 10px; margin-bottom: 0.75rem;">
           <button id="triggerSyncBtn" class="btn-primary" style="flex: 2; font-size: 1.05rem; padding: 0.85rem;">⚡ 立即連線同步</button>
           <button id="clearCacheAndSyncBtn" class="btn-primary" style="flex: 1; font-size: 0.88rem; padding: 0.85rem; background: linear-gradient(135deg, #fff1f0, #ffccc7); color: #9e1000; border: 1px solid #ffa39e;" title="清空本機快取並強制重新連線全量下載照片">🧹 重置快取同步</button>
@@ -665,13 +676,13 @@
     <p>© 2026 by Famidoc Chang and Antigravity 2.0</p>
   </footer>
 
-  <!-- JavaScript Scripts with ?v=119 Cache Buster -->
-  <script src="./js/data.js?v=119"></script>
-  <script src="./js/sync.js?v=119"></script>
-  <script src="./js/compare.js?v=119"></script>
-  <script src="./js/gallery.js?v=119"></script>
-  <script src="./js/quiz.js?v=119"></script>
-  <script src="./js/app.js?v=119"></script>
+  <!-- JavaScript Scripts with ?v=120 Cache Buster -->
+  <script src="./js/data.js?v=120"></script>
+  <script src="./js/sync.js?v=120"></script>
+  <script src="./js/compare.js?v=120"></script>
+  <script src="./js/gallery.js?v=120"></script>
+  <script src="./js/quiz.js?v=120"></script>
+  <script src="./js/app.js?v=120"></script>
 
 </body>
 </html>
